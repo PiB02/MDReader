@@ -1,0 +1,19 @@
+{
+  "identifier": "default",
+  "windows": ["main"],
+  "permissions": [
+    "core:event:allow-listen",
+    "allow-ready",
+    "allow-open-dialog",
+    "allow-choose-destination",
+    "allow-recents",
+    "allow-open-recent",
+    "allow-read-document",
+    "allow-save-document",
+    "allow-close-document",
+    "allow-add-image",
+    "allow-open-link",
+    "allow-set-dirty",
+    "allow-force-close"
+  ]
+}

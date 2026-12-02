@@ -1,0 +1,81 @@
+<!doctype html><meta charset="utf-8"><body><pre id="out">en cours</pre>
+<script src="../renderer/vendor/toastui-bundle.js"></script>
+<script src="../renderer/blocks.js"></script>
+<script>
+(async () => {
+  const { Editor } = toastui; const log = []; let bad = 0;
+  const ok = (name, cond, extra) => { if (!cond) bad++; log.push((cond ? 'OK   ' : 'ECHEC') + ' ' + name + (cond ? '' : ' :: ' + JSON.stringify(extra))); };
+  const f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-same-origin allow-modals');
+  const loaded = new Promise((r) => f.addEventListener('load', r, { once: true }));
+  f.srcdoc = '<!doctype html><meta charset="utf-8"><body><div id="a"></div><div id="b"></div></body>'; document.body.append(f); await loaded;
+  const doc = f.contentDocument;
+  const viewer = Editor.factory({ el: doc.getElementById('a'), viewer: true, initialValue: '', usageStatistics: false });
+  const scratch = Editor.factory({ el: doc.getElementById('b'), viewer: true, initialValue: '', usageStatistics: false });
+  const verify = (src) => { scratch.setMarkdown(src); const root = doc.getElementById('b').querySelector('.toastui-editor-contents'); const k = [...root.children]; return k.length === 1 ? Blocks.tokens(k[0]) : null; };
+  const whole = (src) => { scratch.setMarkdown(src); return doc.getElementById('b').querySelector('.toastui-editor-contents'); };
+  const open = (body) => { viewer.setMarkdown(''); viewer.setMarkdown(body); const c = doc.getElementById('a').querySelector('.toastui-editor-contents'); return { c, m: Blocks.build(viewer, c, body) }; };
+  const edit = (body, fn, useVerify = true) => { const { c, m } = open(body); if (!m) return { text: null }; fn(c, m); return { ...Blocks.commit(m, useVerify ? verify : undefined), c, m }; };
+  const txt = (c, sel) => { const e = c.querySelector(sel); const w = doc.createTreeWalker(e, NodeFilter.SHOW_TEXT); return w.nextNode(); };
+
+  const DOC = '# Titre\n\nUn **gras** et `code`, un [lien](http://x.fr "t") et ![b](https://img.shields.io/a.svg).\n\n<!-- commentaire -->\n\n- a\n- b\n\n| x | y |\n|---|---|\n| 1 | 2 |\n\n> cite\n\n```js\nlet a;\n```\n\n[def]: http://d.fr\n\nFin.\n';
+  let r = edit(DOC, () => {}); ok('sans modification : identique', r.text === DOC, r.text);
+  r = edit(DOC, (c) => { txt(c, 'h1').data = 'Titrage'; }); ok('titre corrigé, reste identique', r.text === DOC.replace('# Titre', '# Titrage'), r.text);
+  r = edit(DOC, (c) => { txt(c, 'p').data = 'Deux '; }); ok('paragraphe riche : seul le mot change', r.text === DOC.replace('Un **gras**', 'Deux **gras**'), r.text);
+  r = edit(DOC, (c) => { c.querySelector('td').firstChild.data = '10'; }); ok('cellule corrigée', r.text === DOC.replace('| 1 | 2 |', '| 10 | 2 |'), r.text);
+  r = edit(DOC, (c) => { txt(c, 'li p').data = 'alpha'; }); ok('élément de liste corrigé', r.text === DOC.replace('- a\n', '- alpha\n'), r.text);
+  r = edit(DOC, (c) => { c.querySelector('blockquote').remove(); }); ok('bloc supprimé', r.text === DOC.replace('> cite\n\n', ''), r.text);
+  r = edit(DOC, (c) => { c.querySelector('h1').remove(); }); ok('premier bloc supprimé', r.text === DOC.replace('# Titre\n\n', ''), r.text);
+  r = edit(DOC, (c) => { const h = doc.createElement('h2'); h.textContent = 'Nouveau'; c.querySelector('p').after(h); }); ok('titre inséré', r.text === DOC.replace('<!-- commentaire -->', '## Nouveau\n\n<!-- commentaire -->'), r.text);
+  r = edit(DOC, (c) => { const t = doc.createElement('table'); t.innerHTML = '<thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody>'; c.append(t); }); ok('tableau ajouté en fin', r.text === DOC + '\n| A | B |\n|---|---|\n| 1 | 2 |\n', r.text);
+  r = edit(DOC, (c) => { const p = doc.createElement('p'); p.innerHTML = '<br>'; c.querySelector('p').after(p); }); ok('paragraphe vide ignoré', r.text === DOC, r.text);
+  r = edit('Un deux trois\n\nFin\n', (c) => { const p = c.querySelector('p'); const q = p.cloneNode(true); p.firstChild.data = 'Un '; q.firstChild.data = 'deux trois'; p.after(q); }); ok('paragraphe coupé en deux', r.text === 'Un\n\ndeux trois\n\nFin\n', r.text);
+  r = edit('Un deux trois\n\nFin\n', (c) => { const p = c.querySelector('p'); p.innerHTML = 'Un <strong>deux</strong> trois'; }); ok('gras posé', r.text === 'Un **deux** trois\n\nFin\n', r.text);
+  r = edit(DOC, (c) => { const p = c.querySelector('p'); p.innerHTML = p.innerHTML.replace('Un ', '<em>Un</em> '); }); ok('bloc non fidèle : refusé, texte intact', r.text === DOC && r.refused === 1, { t: r.text, ref: r.refused });
+  r = edit(DOC, (c) => { c.querySelector('h1').remove(); c.querySelector('blockquote').remove(); }); ok('commentaire et définition gardés', r.text.includes('<!-- commentaire -->') && r.text.includes('[def]: http://d.fr'), r.text);
+  { viewer.setMarkdown(''); const c = doc.getElementById('a').querySelector('.toastui-editor-contents'); const m = Blocks.build(viewer, c, ''); c.append(doc.createTextNode('Bonjour')); const r2 = Blocks.commit(m, verify); ok('texte nu dans un document vide', r2.text === 'Bonjour\n', r2.text); }
+  { const e = edit(DOC, (c) => { txt(c, 'h1').data = 'Autre'; }); const again = Blocks.commit(e.m, verify); ok('commit répété stable', again.text === e.text, again.text); }
+  r = edit('Texte\n', (c) => { c.querySelector('p').firstChild.data = '*pas gras* et # et 1. x'; }); ok('caractères spéciaux échappés', r.text === '\\*pas gras\\* et # et 1. x\n', r.text);
+  r = edit('- a\n- b\n\nFin\n', (c) => { const li = c.querySelectorAll('li')[1]; const n = li.cloneNode(true); n.querySelector('p').textContent = 'c'; li.after(n); }); ok('liste : élément avec paragraphe ajouté', r.text === '- a\n- b\n- c\n\nFin\n', { t: r.text, ref: r.refused });
+  r = edit('- a\n- b\n\nFin\n', (c) => { const li = c.querySelectorAll('li')[1]; const n = doc.createElement('li'); n.textContent = 'c'; li.after(n); }); ok('liste : élément sans paragraphe ajouté', r.text === '- a\n- b\n- c\n\nFin\n', { t: r.text, ref: r.refused });
+  // Gestes réels du navigateur : Entrée, Retour arrière, Suppr sur une sélection.
+  const place = (c, node, off, to, toOff) => { c.focus(); const s = doc.defaultView.getSelection(); const r = doc.createRange(); r.setStart(node, off); r.setEnd(to || node, to ? toOff : off); s.removeAllRanges(); s.addRange(r); };
+  const nth = (c, k) => c.children[k];
+  const first = (el) => doc.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode();
+  const gesture = (body, fn) => { const { c, m } = open(body); fn(c); const res = Blocks.commit(m, verify, whole); return { ...res, c, m }; };
+  // Après un geste : soit refusé et texte rendu tel quel, soit écrit sans rien perdre.
+  const words = (s) => (s.match(/PRECIEUX|paragraphe|Fin|Debut|fin\b|Voir/g) || []).sort().join(' ');
+  const safe = (name, body, fn, keeps, sameWords = true) => { const g = gesture(body, fn); const good = g.refused ? g.text === body : keeps.every((k) => g.text.includes(k)) && (!sameWords || words(g.text) === words(body)); ok(name, good, { t: g.text, ref: g.refused }); };
+  for (const [label, head, keeps] of [
+    ['autolien', 'Voir <http://x.fr>', ['<http://x.fr>']],
+    ['lien à titre', 'Voir [x](http://x.fr "titre")', ['"titre"']],
+    ['HTML en ligne', 'Voir <kbd>A</kbd>', ['<kbd>A</kbd>']],
+    ['commentaire en ligne', 'Voir <!-- note --> ici', ['<!-- note -->']],
+    ['lien par référence', 'Voir [ref][d]', ['[ref][d]']]]) {
+    const body = head + '\n\nPRECIEUX paragraphe.\n\nFin\n\n[d]: http://d.fr\n';
+    safe('retour arrière après ' + label, body, (c) => { place(c, first(nth(c, 1)), 0); doc.execCommand('delete'); }, keeps);
+    safe('suppression à cheval après ' + label, body, (c) => { place(c, first(nth(c, 0)), 2, first(nth(c, 1)), 3); doc.execCommand('delete'); }, [], false);
+    const split = 'Debut et ' + head.replace('Voir ', '') + ' fin.\n\nFin\n\n[d]: http://d.fr\n';
+    safe('Entrée avant ' + label, split, (c) => { place(c, first(nth(c, 0)), 6); doc.execCommand('insertParagraph'); }, keeps);
+    safe('Entrée en fin après ' + label, split, (c) => { const p = nth(c, 0); place(c, p, p.childNodes.length); doc.execCommand('insertParagraph'); doc.execCommand('insertText', false, 'neuf'); }, keeps);
+  }
+  { const g = gesture('Un deux trois\n\nFin\n', (c) => { place(c, first(nth(c, 0)), 3); doc.execCommand('insertParagraph'); }); ok('Entrée sur texte simple : coupé', !g.refused && g.text === 'Un\n\ndeux trois\n\nFin\n', { t: g.text, ref: g.refused }); }
+  { const g = gesture('Un\n\ndeux\n\nFin\n', (c) => { place(c, first(nth(c, 1)), 0); doc.execCommand('delete'); }); ok('retour arrière sur texte simple : réunis', !g.refused && g.text === 'Undeux\n\nFin\n', { t: g.text, ref: g.refused }); }
+  { const g = gesture('Voir **gras** ici\n\nencore\n', (c) => { place(c, first(nth(c, 1)), 0); doc.execCommand('delete'); }); ok('retour arrière sur texte riche fidèle', !g.refused && g.text === 'Voir **gras** iciencore\n', { t: g.text, ref: g.refused }); }
+  { const g = gesture('Un\n\nFin\n', (c) => { place(c, nth(c, 0), 1); doc.execCommand('insertParagraph'); doc.execCommand('insertText', false, '---'); }); const dom = [...g.c.children].map((e) => e.textContent).join('|'); ok('paragraphe neuf --- : reste du texte', g.refused ? g.text === 'Un\n\nFin\n' : whole(g.text).textContent.includes('---'), { t: g.text, ref: g.refused, dom }); }
+  { const g = gesture('```\nab\n```\n', (c) => { const n = first(c.querySelector('code')); n.data = 'a\u00a0b'; }); ok('bloc de code : espace insécable gardé ou refusé', g.refused ? g.text === '```\nab\n```\n' : g.text.includes('a\u00a0b'), { t: g.text, ref: g.refused }); }
+  { const g = gesture('Voir [x](http://a.fr) ici\n', (c) => { c.querySelector('a').setAttribute('href', 'http://b.fr'); }); ok('destination de lien changée : écrite', !g.refused && g.text === 'Voir [x](http://b.fr) ici\n', { t: g.text, ref: g.refused }); }
+  { const g = gesture('- a\n- b\n\nFin\n', (c) => { const p = c.querySelectorAll('li p, li')[0]; const w = doc.createTreeWalker(c.querySelector('li'), NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode()) && n.data !== 'a'); place(c, n, 1); doc.execCommand('insertParagraph'); doc.execCommand('insertText', false, 'z'); }); ok('liste : Entrée ajoute un élément', !g.refused && g.text === '- a\n- z\n- b\n\nFin\n', { t: g.text, ref: g.refused }); }
+  // Entrée dans un bloc de code, boutons de la barre, suppressions et voisins, alignements.
+  { const g = gesture('```\nab\n```\n\nFin\n', (c) => { place(c, first(c.querySelector('code')), 1); doc.execCommand('insertLineBreak'); }); ok('Entrée dans un bloc de code', !g.refused && g.text === '```\na\nb\n```\n\nFin\n', { t: g.text, ref: g.refused, h: g.c.innerHTML }); }
+  { const g = gesture('Un\n\nFin bout\n', (c) => { place(c, first(nth(c, 1)), 2); doc.execCommand('formatBlock', false, 'blockquote'); }); ok('bouton Citation', !g.refused && g.text === 'Un\n\n> Fin bout\n', { t: g.text, ref: g.refused, h: g.c.innerHTML }); }
+  { const g = gesture('Un\n\nFin bout\n', (c) => { place(c, first(nth(c, 1)), 2); doc.execCommand('formatBlock', false, 'pre'); }); ok('bouton Code', !g.refused && g.text === 'Un\n\n```\nFin bout\n```\n', { t: g.text, ref: g.refused, h: g.c.innerHTML }); }
+  { const g = gesture('Un\n\nFin bout\n', (c) => { place(c, first(nth(c, 1)), 2); doc.execCommand('insertUnorderedList'); }); ok('bouton Puces', !g.refused && g.text === 'Un\n\n- Fin bout\n', { t: g.text, ref: g.refused, h: g.c.innerHTML }); }
+  { const g = gesture('Un\n\nAbc\n\nFin\n', (c) => { const n = first(nth(c, 1)); place(c, n, 0, n, 3); doc.execCommand('delete'); }); ok('paragraphe vidé : retiré', !g.refused && g.text === 'Un\n\nFin\n', { t: g.text, ref: g.refused, h: g.c.innerHTML }); }
+  { const g = gesture('Para\n\n## TITRE\nsuite\n\nFin\n', (c) => { nth(c, 1).remove(); }); ok('bloc retiré : les voisins ne se soudent pas', !g.refused && g.text === 'Para\n\nsuite\n\nFin\n', { t: g.text, ref: g.refused }); }
+  { const body = '- a\n\nSEP\n\n    code indente\n'; const g = gesture(body, (c) => { nth(c, 1).remove(); }); ok('retrait qui transformerait le code : refusé', g.refused > 0 && g.text === body, { t: g.text, ref: g.refused }); }
+  { const body = '| a | b | c |\n|:--|:-:|--:|\n| 1 | 2 | 3 |\n'; const g = gesture(body, (c) => { for (const tr of c.querySelectorAll('tr')) { const x = doc.createElement(tr.children[0].localName); x.textContent = 'n'; tr.append(x); } }); ok('colonne ajoutée : alignements gardés', !g.refused && g.text.split('\n')[1] === '| :--- | :---: | ---: | --- |', { t: g.text, ref: g.refused }); }
+  { const body = 'Debut\n\nVoir [x](http://x.fr "t")\n'; const g = gesture(body, (c) => { const copy = nth(c, 1).cloneNode(true); c.append(copy); }); ok('copie d\'un bloc délicat : refusée', g.refused > 0 && g.text === body, { t: g.text, ref: g.refused }); }
+  { const body = 'Un\n\nFin\n'; const g = gesture(body, (c) => { const p = doc.createElement('p'); p.setAttribute('data-mdr', '999'); p.textContent = 'revenant'; c.append(p); }); ok('élément d\'un bloc inconnu : refusé', g.refused > 0 && g.text === body, { t: g.text, ref: g.refused }); }
+  document.getElementById('out').textContent = log.join('\n') + '\n' + (bad ? bad + ' ECHEC(S)' : 'TOUT VERT');
+})().catch((e) => { document.getElementById('out').textContent = log.join('\n') + '\nERREUR ' + e.stack; });
+</script>

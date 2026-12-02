@@ -1,0 +1,18 @@
+{
+  "name": "mdreader",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Markdown editor for Windows: edit the rendered document, never rewrite the rest of the file.",
+  "license": "MIT",
+  "scripts": {
+    "bundle": "esbuild vendor-entry.js --bundle --minify --format=iife --outfile=renderer/vendor/toastui-bundle.js",
+    "build": "tauri build",
+    "dev": "tauri dev"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.0",
+    "@toast-ui/editor": "3.2.2",
+    "dompurify": "3.5.0",
+    "esbuild": "^0.28.1"
+  }
+}

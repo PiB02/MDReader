@@ -1,0 +1,541 @@
+/* ==========================================================================
+   MDReader : ambiance « papier » claire (défaut) + thème sombre premium
+   ========================================================================== */
+
+:root {
+  --bg: #efece4;               /* fond général ivoire */
+  --surface: #faf8f3;          /* page / zones actives */
+  --surface-raised: #ffffff;
+  --ink: #2b2822;              /* encre principale */
+  --ink-soft: #6b6558;         /* encre secondaire */
+  --ink-faint: #a39c8c;
+  --line: #ddd7c9;             /* filets */
+  --accent: #3455b4;           /* encre bleue */
+  --accent-soft: rgba(52, 85, 180, 0.10);
+  --danger: #b4402e;
+  --shadow: 0 8px 28px rgba(60, 50, 30, 0.14);
+  --ui-font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --doc-font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --mono-font: "Cascadia Code", Consolas, "Courier New", monospace;
+}
+
+html.dark {
+  --bg: #16181d;
+  --surface: #1d2026;
+  --surface-raised: #23262e;
+  --ink: #e6e4de;
+  --ink-soft: #9aa0ab;
+  --ink-faint: #626875;
+  --line: #2e323b;
+  --accent: #8ea2ff;
+  --accent-soft: rgba(142, 162, 255, 0.12);
+  --danger: #e07862;
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--ui-font);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+/* --------------------------------------------------------------------------
+   Barre d'onglets
+   -------------------------------------------------------------------------- */
+
+#chrome {
+  display: flex;
+  align-items: stretch;
+  height: 42px;
+  flex: none;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  padding: 0 8px 0 10px;
+  gap: 8px;
+  -webkit-app-region: no-drag;
+}
+
+#tabbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#tabbar::-webkit-scrollbar { display: none; }
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  max-width: 220px;
+  min-width: 110px;
+  padding: 0 10px 0 14px;
+  border-radius: 9px 9px 0 0;
+  border: 1px solid transparent;
+  border-bottom: none;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  cursor: default;
+  user-select: none;
+  position: relative;
+  flex: 0 1 auto;
+}
+
+.tab:hover { background: rgba(0, 0, 0, 0.045); }
+html.dark .tab:hover { background: rgba(255, 255, 255, 0.05); }
+
+.tab.active {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+  margin-bottom: -1px;
+  padding-bottom: 1px;
+}
+
+.tab-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tab-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: none;
+  display: none;
+}
+.tab.dirty .tab-dot { display: block; }
+
+.tab-close {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-faint);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  visibility: hidden;
+}
+.tab:hover .tab-close, .tab.active .tab-close { visibility: visible; }
+.tab-close:hover { background: rgba(0,0,0,0.09); color: var(--danger); }
+html.dark .tab-close:hover { background: rgba(255,255,255,0.09); }
+
+#chrome-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.chrome-btn {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.chrome-btn:hover { background: var(--accent-soft); color: var(--accent); }
+
+.chrome-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--line);
+  margin: 0 5px;
+}
+
+/* --------------------------------------------------------------------------
+   Barre de recherche
+   -------------------------------------------------------------------------- */
+
+#findbar[hidden] { display: none; }
+
+#findbar {
+  position: fixed;
+  top: 52px;
+  right: 24px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 8px;
+  box-shadow: var(--shadow);
+}
+
+#find-input {
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--ui-font);
+  font-size: 13px;
+  width: 220px;
+}
+
+#find-count {
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  min-width: 44px;
+  text-align: right;
+}
+
+.find-btn {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font-size: 12px;
+}
+.find-btn:hover { background: var(--accent-soft); color: var(--accent); }
+
+/* --------------------------------------------------------------------------
+   Zone des éditeurs
+   -------------------------------------------------------------------------- */
+
+#panes {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  background: var(--surface);
+}
+
+.pane {
+  position: absolute;
+  inset: 0;
+  display: none;
+}
+.pane.active { display: block; }
+
+/* ----- Avis en tête de document ----- */
+
+.pane.active { display: flex; flex-direction: column; }
+
+.notice {
+  flex: none;
+  padding: 8px 20px;
+  font-size: 12.5px;
+  color: var(--ink);
+  background: rgba(214, 150, 30, 0.16);
+  border-bottom: 1px solid var(--line);
+}
+.notice[hidden] { display: none; }
+
+/* ----- Lecture : le document s'affiche dans un cadre isolé (voir document.css) ----- */
+
+.docframe {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border: 0;
+  display: block;
+  background: var(--surface);
+}
+
+/* ----- Modification : texte brut ----- */
+
+.editor {
+  display: none;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  flex-direction: column;
+}
+
+.source, .mirror {
+  overflow-y: scroll;                /* même largeur utile pour le texte et son double */
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  font-family: var(--mono-font);
+  font-size: 13.5px;
+  line-height: 1.65;
+  tab-size: 4;
+  font-variant-ligatures: none;      /* le texte brut s'affiche tel qu'il est écrit */
+  padding: 32px max(56px, calc((100% - 900px) / 2)) 120px;
+}
+
+.source {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  resize: none;
+  border: none;
+  outline: none;
+  position: relative;
+  z-index: 1;                        /* au-dessus du double : le texte reste net sur la marque */
+  background: transparent;
+  color: var(--ink);
+}
+.mirror {
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  pointer-events: none;
+}
+.pane.editing .editor { display: flex; }
+.pane.editing .docframe { display: none; }
+
+#btn-mode {
+  height: 28px;
+  margin-right: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--accent);
+  font-family: var(--ui-font);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#btn-mode:hover { background: var(--accent-soft); }
+#btn-mode:disabled { color: var(--ink-faint); cursor: default; }
+#btn-mode[hidden] { display: none; }
+
+/* Barres de défilement fines et discrètes */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.18);
+  border-radius: 5px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background-color: rgba(0, 0, 0, 0.32); background-clip: padding-box; }
+html.dark ::-webkit-scrollbar-thumb { background-color: rgba(255, 255, 255, 0.16); background-clip: padding-box; }
+html.dark ::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.28); background-clip: padding-box; }
+html .mirror::-webkit-scrollbar-thumb { background-color: transparent; }
+
+/* Résultats de la recherche */
+::highlight(find) { background-color: rgba(255, 196, 0, 0.35); }
+::highlight(find-current) { background-color: rgba(255, 128, 0, 0.6); }
+
+/* --------------------------------------------------------------------------
+   Écran d'accueil
+   -------------------------------------------------------------------------- */
+
+#welcome {
+  position: absolute;
+  inset: 42px 0 0 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  overflow-y: auto;
+}
+#welcome.visible { display: flex; }
+
+.welcome-inner {
+  text-align: center;
+  padding: 40px 24px;
+  max-width: 520px;
+  width: 100%;
+}
+
+.welcome-logo { margin-bottom: 18px; }
+.welcome-logo svg { filter: drop-shadow(0 6px 18px rgba(52, 85, 180, 0.35)); }
+
+#welcome h1 {
+  font-family: var(--doc-font);
+  font-size: 34px;
+  margin: 0 0 6px;
+  letter-spacing: -0.02em;
+}
+
+.welcome-sub {
+  color: var(--ink-soft);
+  font-size: 14.5px;
+  margin: 0 0 28px;
+}
+
+.welcome-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-bottom: 40px;
+}
+
+.btn-primary, .btn-secondary {
+  font-family: var(--ui-font);
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 10px 22px;
+  border-radius: 10px;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+.btn-primary:hover { filter: brightness(1.1); }
+
+.btn-secondary {
+  background: transparent;
+  color: var(--accent);
+  border-color: var(--line);
+}
+.btn-secondary:hover { background: var(--accent-soft); }
+
+#recents-block { text-align: left; }
+#recents-block h2 {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-faint);
+  margin: 0 0 8px;
+}
+
+#recents-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#recents-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  overflow: hidden;
+}
+#recents-list li:hover { background: var(--accent-soft); }
+
+.recent-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.recent-path {
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
+}
+
+/* --------------------------------------------------------------------------
+   Questions posées dans la page (texte non enregistré, conflit)
+   -------------------------------------------------------------------------- */
+
+#modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 18, 14, 0.38);
+}
+#modal[hidden] { display: none; }
+
+#modal-box {
+  width: min(460px, calc(100vw - 48px));
+  padding: 22px 24px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+#modal-box h2 { margin: 0 0 10px; font-size: 15px; font-weight: 650; }
+#modal-box p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
+#modal-box .modal-detail { color: var(--ink-soft); font-size: 12.5px; }
+.modal-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+/* --------------------------------------------------------------------------
+   Impression : uniquement le document actif
+   -------------------------------------------------------------------------- */
+
+/* Le document s'imprime depuis son cadre (contentWindow.print) ; la page entière ne s'imprime pas. */
+@media print {
+  #chrome, #findbar, #welcome, .notice, .editor, #modal { display: none !important; }
+  ::highlight(find), ::highlight(find-current) { background-color: transparent; }
+}
+
+/* ----- Barre de mise en forme du document ----- */
+
+#fmtbar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+#fmtbar[hidden] { display: none; }
+#fmtbar button {
+  height: 26px;
+  min-width: 28px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--ui-font);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+#fmtbar button:hover { background: var(--accent-soft); border-color: var(--line); }
+#fmtbar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.fmt-sep { width: 1px; height: 16px; margin: 0 6px; background: var(--line); }
+
+.modal-input {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 4px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--ui-font);
+  font-size: 13.5px;
+}

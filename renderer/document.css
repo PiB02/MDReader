@@ -1,0 +1,187 @@
+/* ==========================================================================
+   Habillage du contenu d'un document, dans son cadre isolé.
+   Ce fichier est chargé par le cadre seul : la page de l'application ne le voit pas.
+   Les couleurs reprennent celles de styles.css (clair par défaut, sombre avec html.dark).
+   ========================================================================== */
+
+:root {
+  --surface: #faf8f3;
+  --ink: #2b2822;
+  --ink-soft: #6b6558;
+  --line: #ddd7c9;
+  --accent: #3455b4;
+  --accent-soft: rgba(52, 85, 180, 0.10);
+  --ui-font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --doc-font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --mono-font: "Cascadia Code", Consolas, "Courier New", monospace;
+}
+
+html.dark {
+  --surface: #1d2026;
+  --ink: #e6e4de;
+  --ink-soft: #9aa0ab;
+  --line: #2e323b;
+  --accent: #8ea2ff;
+  --accent-soft: rgba(142, 162, 255, 0.12);
+}
+
+* { box-sizing: border-box; }
+
+html {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--ui-font);
+}
+
+/* Page « papier » : contenu centré, barre de défilement au bord. */
+body {
+  margin: 0;
+  min-height: 100%;
+  padding: 48px max(56px, calc((100% - 840px) / 2)) 120px;
+  outline: none;
+}
+
+.frontmatter {
+  margin: 0 0 28px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-family: var(--mono-font);
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--ink-soft);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.frontmatter[hidden] { display: none; }
+
+/* Les ligatures de la police à chasse fixe figent l'affichage sur de longues suites de signes. */
+.frontmatter, .plain, .toastui-editor-contents code, .toastui-editor-contents pre { font-variant-ligatures: none; }
+
+/* Un tableau plus large que la page défile dans sa zone. */
+@media screen { .viewer { contain: layout paint; overflow-x: auto; } }
+.viewer[hidden] { display: none; }
+
+.plain {
+  margin: 0;
+  font-family: var(--mono-font);
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.plain[hidden] { display: none; }
+
+/* Barres de défilement fines et discrètes */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.18);
+  border-radius: 5px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background-color: rgba(0, 0, 0, 0.32); background-clip: padding-box; }
+html.dark ::-webkit-scrollbar-thumb { background-color: rgba(255, 255, 255, 0.16); background-clip: padding-box; }
+html.dark ::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.28); background-clip: padding-box; }
+
+/* Résultats de la recherche */
+::highlight(find) { background-color: rgba(255, 196, 0, 0.35); }
+::highlight(find-current) { background-color: rgba(255, 128, 0, 0.6); }
+
+.toastui-editor-contents {
+  font-family: var(--doc-font) !important;
+  font-size: 15.5px !important;
+  line-height: 1.75;
+  color: var(--ink);
+}
+
+.toastui-editor-contents p { color: var(--ink); }
+
+.toastui-editor-contents h1,
+.toastui-editor-contents h2,
+.toastui-editor-contents h3,
+.toastui-editor-contents h4,
+.toastui-editor-contents h5,
+.toastui-editor-contents h6 {
+  font-family: var(--doc-font);
+  color: var(--ink);
+  border-bottom: none;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.toastui-editor-contents h1 {
+  font-size: 2em;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.35em;
+}
+.toastui-editor-contents h2 { font-size: 1.5em; }
+
+.toastui-editor-contents blockquote {
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 0 8px 8px 0;
+  padding: 8px 18px;
+  color: var(--ink-soft);
+}
+/* La bibliothèque grise les paragraphes et les listes des citations : ils suivent la citation. */
+.toastui-editor-contents blockquote p,
+.toastui-editor-contents blockquote ul,
+.toastui-editor-contents blockquote ol { color: inherit; }
+html.dark .toastui-editor-contents blockquote { color: var(--ink); border-color: var(--accent); }
+html.dark .toastui-editor-contents blockquote p,
+html.dark .toastui-editor-contents blockquote ul,
+html.dark .toastui-editor-contents blockquote ol { color: inherit; }
+
+.toastui-editor-contents code {
+  font-family: var(--mono-font);
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 4px;
+  font-size: 0.85em;
+}
+
+.toastui-editor-contents pre {
+  background: rgba(0, 0, 0, 0.05);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+html.dark .toastui-editor-contents pre { background: rgba(0, 0, 0, 0.28); }
+.toastui-editor-contents pre code { background: transparent; color: var(--ink); }
+
+.toastui-editor-contents table {
+  border-collapse: collapse;
+}
+.toastui-editor-contents table th {
+  background: var(--accent-soft) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line);
+  font-family: var(--ui-font);
+  font-size: 0.85em;
+}
+.toastui-editor-contents table th p { color: var(--ink) !important; }
+.toastui-editor-contents table td { border: 1px solid var(--line); }
+
+.toastui-editor-contents hr {
+  border-top: 1px solid var(--line);
+}
+
+.toastui-editor-contents a { color: var(--accent); }
+
+.toastui-editor-contents img {
+  max-width: 100%;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+}
+
+@media print {
+  html, body { height: auto; overflow: visible; background: #fff; }
+  body { padding: 0; }
+  ::highlight(find), ::highlight(find-current) { background-color: transparent; }
+}
+
+/* Document modifiable : le curseur et la zone de saisie sont ceux de la page, sans cadre ajouté. */
+.toastui-editor-contents[contenteditable="true"] { outline: none; min-height: 60vh; caret-color: var(--accent); }
+.toastui-editor-contents [data-mdr-locked] { cursor: default; }
+@media print { .toastui-editor-contents { min-height: 0; } }
